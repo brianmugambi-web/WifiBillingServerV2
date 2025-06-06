@@ -46,7 +46,7 @@ class LoginView(TokenObtainPairView):
         if serializer.is_valid():
             user = serializer.validated_data['user']
 
-            refresh = RefreshToken.for_user(usr)
+            refresh = RefreshToken.for_user(user)
 
             return Response({
                 'message': 'Login successful',
@@ -66,7 +66,7 @@ class MeView(APIView):
 
     def get(self, request):
         serializer = UserSerializer(request.user)
-        return Reponse(serializer.data)
+        return Response(serializer.data)
 
 
     def put(self, request):

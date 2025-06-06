@@ -52,3 +52,126 @@ class MikroTikRouter(models.Model):
         except Exception as e:
             logger.error(f"Failed to connect to {self.name}: {e}")
             return None
+
+
+
+class HotspotProfile(models.Model):
+    """Model for hotspot user profiles"""
+
+    OPEN_STATUS_CHOICES = [
+            ('always', 'Always'),
+            ('http-login', 'HTTP Login'),
+            ('http-chap','HTTP CHAP'),
+            ('https-login', 'HTTPS Login'),
+    ]
+    router = models.ForeignKey(MikroTikRouter, on_delete=models.CASCADE, related_name='profiles')
+    name = models.CharField(max_length=100)
+    rate_limit_upload = models.CharField(max_length=20, blank=True, help_text="e.g., 1M, 512k")
+    rate_limit_download = models.CharField(max_length=20, blank=True, help_text="e.g., 2M, 1024k")
+    session_timeout = models.CharField(max_length=20, blank=True, help_text="e.g., 1h, 30m, 3600")
+    idle_timeout = models.CharField(max_length=20, blank=True, help_text="e.g., 10m, 600")
+    keepalive_timeout = models.CharField(max_length=20, blank=True, help_text="e.g., 2m, 120")
+    shared_users = models.IntegerField(default=1, validators=[MinValueValidator(1), MaxValueValidator(999)])
+    mac_cookie_timeout = models.CharField(max_length=20, blank=True, help_text="e.g., 3d, 1w")
+    address_list = models.CharField(max_length=100, blank=True)
+    transparent_proxy = models.BooleanField(default=False)
+    open_status_page = models.CharField(max_length=20, choices=OPEN_STATUS_CHOICES, default='http-login')
+    is_synced = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    
+    class Meta:
+        unique_together = ['router', 'name']
+        ordering = ['-created_at']
+
+
+    def __str__(self):
+        return f"{self.router.name} - {self.name}"
+
+
+    @property
+    def rate_limit(self):
+        """Combine upload/download rate limits"""
+        if self.rate_limit_upload and self.rate_limit_download:
+            return f"{self.rate_limit_upload}/{self.rate_limit_download}"
+        elif self.rate_limit_upload:
+            return self.rate_limit_upload
+        elif self.rate_limit_download:
+            return self.rate_limit_download
+        return ""
+
+    def clean(self):
+        """Validate model fields"""
+        if not self.router.is_active:
+            raise ValidationError("Cannot create profile for inactive router")
+
+
+    def sync_to_mikrotik(self):
+        """Sync this profile to MikroTik router"""
+        connection = self.router.get_connection()
+        if not connection:
+            return False, "Could not connect to router"
+
+        try:
+            params = {"name": self.name}
+
+            if self.rate_limit:
+                params["rate-limit"] = self.rate_limit
+            if self.session_timeout:
+                params["session-timeout"] = self.session_timeout
+            if self.idle_timeout:
+                params["idle-timeout"] = self.idle_timeout
+            if self.keepalive_timeout:
+                params["keepalive-timeout"] = self.keepalive_timeout
+            if self.shared_users:
+                params["shared-users"] = str(self.shared_users)
+            if self.mac_cookie_timeout:
+                params["mac-cookie-timeout"] = self.mac_cookie_timeout
+            if self.address_list:
+                params["address-list"] = self.address_list
+            if self.transparent_proxy:
+                params["transparent-proxy"] = "yes"
+
+            params["open-status-page"] = self.open_status_page
+
+            api = connection.get_api()
+            hotspot_profiles = api.get_resources('/ip/hostspot/user/profile')
+
+            existing = hotspot_profiles.get(name=self.name)
+            if existing:
+                hotspot_profiles.set(id=existing[0]['id'], **params)
+            else:
+                hotspot_profiles.add(**params)
+
+            self.is_synced = True
+            self.save(update_fields=['is_synced'])
+            connection.disconnect()
+
+            return True, "Profile synced successfully"
+        except Exception as e:
+            logger.error(f"Failed to sync profile {self.name}: {e}")
+            return False, str(e)
+
+    def delete_from_mikrotik(self):
+        """Delete this profile from MikroTik router"""
+        connection = self.router.get_connection()
+        if not connection:
+            return False, "Could not connect to router"
+
+        try:
+            api = connection.get_api()
+            hotspot_profiles = api.get_resources('/ip/hostspot/user/profile')
+            existing = hotspot_profiles.get(name=self.name)
+
+            if existing:
+                hotspot_profiles.remove(id=existing[0]['id'])
+                connection.disconnect()
+                return True, "Profile deleted from router"
+            else:
+                connection.disconnect()
+                return False, "Profile not found on router"
+
+        except Exception as e:
+            logger.error(f"Failed to delete profile {self.name}: {e}")
+            return False, str(e)

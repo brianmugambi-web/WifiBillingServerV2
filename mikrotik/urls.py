@@ -5,5 +5,6 @@ from . import views
 router = DefaultRouter()
 
 router.register(r'routers', views.MikroTikRouterViewSet)
+router.register(r'profiles', views.HotspotProfileViewSet)
 
 urlpatterns = router.urls

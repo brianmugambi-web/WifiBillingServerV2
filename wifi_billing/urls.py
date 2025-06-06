@@ -21,4 +21,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/billing/', include('billing.urls')),
     path('api/mikrotik/', include('mikrotik.urls')),
+    path('api/auth/', include('authentication.urls')),
 ]

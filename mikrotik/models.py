@@ -13,6 +13,7 @@ class MikroTikRouter(models.Model):
     name = models.CharField(max_length=100, unique=True)
     host = models.GenericIPAddressField()
     username = models.CharField(max_length=50)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='mikrotik_routers')
     password = models.CharField(max_length=100)
     port = models.IntegerField(default=8728)
     is_active = models.BooleanField(default=True)

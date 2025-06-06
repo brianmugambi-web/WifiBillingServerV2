@@ -12,12 +12,15 @@ class MikroTikRouterViewSet(viewsets.ModelViewSet):
     """viewset for managing Mikrotik routers"""
     queryset = MikroTikRouter.objects.all()
     serializer_class = MikroTikRouterSerializer
-    #permission_classes= [permissions.IsAuthenticated]
-    permission_classes= [permissions.AllowAny]
+    permission_classes= [permissions.IsAuthenticated]
     filter_backends = [SearchFilter, OrderingFilter]
     search_fields = ['name', 'host']
     ordering_fields = ['name', 'created_at']
     ordering = ['-created_at']
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
 
     @action(detail=True, methods=['post'])
     def test_connection(self, request, pk=None):

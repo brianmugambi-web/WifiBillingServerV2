@@ -3,6 +3,7 @@ from .models import MikroTikRouter
 
 class MikroTikRouterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
+    owner = serializers.ReadOnlyField(source='owner.username')
     connection_status = serializers.SerializerMethodField()
     profiles_count = serializers.SerializerMethodField()
     users_count = serializers.SerializerMethodField()
@@ -10,7 +11,7 @@ class MikroTikRouterSerializer(serializers.ModelSerializer):
     class Meta:
         model = MikroTikRouter
         fields = [
-                'id', 'name', 'host', 'username', 'password', 'port', 'is_active', 'connection_status', 'profiles_count', 'users_count', 'created_at', 'updated_at'
+                'id', 'name', 'host', 'username', 'password', 'port', 'is_active', 'connection_status', 'owner', 'profiles_count', 'users_count', 'created_at', 'updated_at'
                 ]
         read_only_fields = ['created_at', 'updated_at']
 

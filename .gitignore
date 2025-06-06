@@ -1,0 +1,79 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+*.pyc
+*.pdb
+
+# Env
+.env
+.env.*
+
+# Virtual Environments
+venv/
+env/
+ENV/
+.venv/
+.idea/
+*.egg-info/
+.eggs/
+.Python
+
+# Django
+db.sqlite3
+*.sqlite3
+*.log
+media/
+staticfiles/       # If you're using collectstatic
+*.pot
+*.mo
+
+# VSCode
+.vscode/
+
+# Migrations - optional (keep if you want to manually control migration files)
+**/migrations/__pycache__/
+**/migrations/*.py[cod]
+# Uncomment this to ignore migrations completely
+# **/migrations/
+
+# Node stuff (if using Tailwind, React, etc.)
+node_modules/
+*.tsbuildinfo
+npm-debug.log
+yarn-debug.log
+yarn-error.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Coverage and testing
+htmlcov/
+.coverage
+.tox/
+.nox/
+coverage.xml
+.pytest_cache/
+test_results/
+
+# Docker
+*.pid
+*.seed
+*.bak
+*.swp
+.docker-compose*
+
+# MyPy / Pyright / Type Checking
+.mypy_cache/
+.pyright/
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Local settings
+settings_local.py
+local_settings.py

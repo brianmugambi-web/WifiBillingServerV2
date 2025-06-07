@@ -176,3 +176,92 @@ class HotspotProfile(models.Model):
         except Exception as e:
             logger.error(f"Failed to delete profile {self.name}: {e}")
             return False, str(e)
+
+class HotspotUser(models.Model):
+    """Model for hotspot users"""
+    router = models.ForeignKey(MikroTikRouter, on_delete=models.CASCADE, related_name='users')
+    profile = models.ForeignKey(HotspotProfile, on_delete=models.CASCADE, related_name='users')
+    username = models.CharField(max_length=100)
+    password = models.CharField(max_length=100)
+    email = models.EmailField(blank=True)
+    phone = models.EmailField(max_length=20, blank=True)
+    comment = models.TextField(blank=True)
+    disabled = models.BooleanField(default=False)
+    is_synced = models.BooleanField(default=False)
+    last_login = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ['router', 'username']
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.username} ({self.profile.name})"
+
+    def clean(self):
+        """Validate model fields"""
+        if self.profile.router != self.router:
+            raise ValidationError("Profile must belong to the same router as user")
+
+    def sync_to_mikrotik(self):
+        """Sync this user to MikroTik router"""
+        connection = self.router.get_connection()
+        if not connection:
+            return False, "Could not connect to router"
+
+        try:
+            params = {
+                "name": self.username,
+                "password": self.password,
+                "profile": self.profile.name
+            }
+
+            if self.email:
+                params["email"] = self.email
+            if self.comment:
+                params["comment"] = self.comment
+            if self.disabled:
+                params["disabled"] = "yes"
+
+            api = connection.get_api()
+            hotspot_users = api.get_resource('/ip/hotspot/user')
+
+            existing = hotspot_users.get(name=self.username)
+            if existing:
+                hotspot_users.set(id=existing[0]['id'], **params)
+            else:
+                hotspot_users.add(**params)
+
+            self.is_synced = True
+            self.save(update_fields=['is_synced'])
+            connection.disconnect()
+
+            return True, "User synced successfully"
+
+        except Exception as e:
+            logger.error(f"Failed to sync user {self.username}: {e}")
+            return False, str(e)
+
+    def delete_from_mikrotik(self):
+        """Delete this user from Mikrotik router"""
+        connection = self.router.get_connection()
+        if not connection:
+            return False, "Could not connect to router"
+
+        try:
+            api = connection.get_api()
+            hotspot_users = api.get_resource('/ip/hotspot/user')
+            existing = hotspot_users.get(name=self.username)
+
+            if existing:
+                hotspot_users.remove(id=existing[0]['id'])
+                connection.disconnect()
+                return True, "User delete from router"
+            else:
+                connection.disconnect()
+                return False, "User not found on router"
+
+        except Exception as e:
+            logger.error(f"Failed to delete user {self.username}: {e}")
+            return False, str(e)

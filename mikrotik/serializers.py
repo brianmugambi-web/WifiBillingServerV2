@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import MikroTikRouter, HotspotProfile
+from .models import MikroTikRouter, HotspotProfile, HotspotUser
 
 class MikroTikRouterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
@@ -26,9 +26,7 @@ class MikroTikRouterSerializer(serializers.ModelSerializer):
 
     def get_users_count(self, obj):
         """Get all users currently connected to this router"""
-        # TODO remember to come back to this after you have created the HotspotUser model
-        #return obj.users.count()
-        return 0
+        return obj.users.count()
 
 class HotspotProfileSerializer(serializers.ModelSerializer):
     router_name = serializers.CharField(source='router.name', read_only=True)
@@ -46,12 +44,61 @@ class HotspotProfileSerializer(serializers.ModelSerializer):
         read_only_fields = ['is_synced', 'created_at', 'updated_at']
 
     def get_users_count(self, obj):
-        # TODO remember to come back to this after you have created the HotspotUser model
-        return 0
-        #return obj.users.count()
+        return obj.users.count()
 
     def validate(self, data):
         router = data.get('router')
         if router and not router.is_active:
             raise serializers.ValidationError("Cannot create profile for inactive router")
         return data
+
+class HotspotUserSerializer(serializers.ModelSerializer):
+    router_name = serializers.CharField(source='router.name', read_only=True)
+    profile_name = serializers.CharField(source='profile.name', read_only=True)
+    password = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = HotspotUser
+        fields = [
+			'id', 'router', 'router_name', 'profile', 'profile_name', 'username',
+			'password', 'email', 'phone', 'comment', 'disabled', 'is_synced',
+			'last_login', 'created_at', 'updated_at'
+            ]
+        read_only_fields = ['is_synced', 'last_login', 'created_at', 'updated_at']
+
+    def validate(self, data):
+        router = data.get('router')
+        profile = data.get('profile')
+
+        if router and profile and profile.router != router:
+            raise serializers.ValidationError("Profile must belong to the same router as user")
+
+        return data
+
+class BulkCreateUserSerializer(serializers.Serializer):
+    """Serializer for bulk user creation"""
+    router = serializers.PrimaryKeyRelatedField(queryset=MikroTikRouter.objects.all())
+    profile = serializers.PrimaryKeyRelatedField(queryset=HotspotProfile.objects.all())
+    users = serializers.ListField(
+            child=serializers.DictField(),
+            min_length=1,
+            max_length=100,
+        )
+    auto_sync = serializers.BooleanField(default=False)
+    
+    def validate_users(self, value):
+        required_fields = ['username', 'password']
+        for user_data in value:
+            for field in required_fields:
+                if field not in user_data:
+                    raise serializers.ValidationError(f"Missing required field: {field}")
+        return value
+    def validate(self, data):
+        router = data.get('router')
+        profile = data.get('profile')
+
+        if router and profile and profile.router != router:
+            raise serializers.ValidationError("Profile must belong to the same router as user")
+
+        return data
+

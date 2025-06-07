@@ -46,14 +46,13 @@ class MikroTikRouter(models.Model):
                     self.host,
                     username=self.username,
                     password=self.password,
-                    port=self.port
+                    port=self.port,
+                    plaintext_login=True,
                 )
             return connection
         except Exception as e:
             logger.error(f"Failed to connect to {self.name}: {e}")
             return None
-
-
 
 class HotspotProfile(models.Model):
     """Model for hotspot user profiles"""
@@ -136,7 +135,9 @@ class HotspotProfile(models.Model):
             params["open-status-page"] = self.open_status_page
 
             api = connection.get_api()
-            hotspot_profiles = api.get_resources('/ip/hostspot/user/profile')
+            hotspot_profiles = api.get_resource('/ip/hotspot/user/profile')
+
+            print("Here", hotspot_profiles.get())
 
             existing = hotspot_profiles.get(name=self.name)
             if existing:
@@ -161,7 +162,7 @@ class HotspotProfile(models.Model):
 
         try:
             api = connection.get_api()
-            hotspot_profiles = api.get_resources('/ip/hostspot/user/profile')
+            hotspot_profiles = api.get_resource('/ip/hostspot/user/profile')
             existing = hotspot_profiles.get(name=self.name)
 
             if existing:

@@ -4,6 +4,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.core.exceptions import ValidationError
 import routeros_api
 import logging
+from billing.models import Feature
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,12 @@ class HotspotProfile(models.Model):
             ('http-chap','HTTP CHAP'),
             ('https-login', 'HTTPS Login'),
     ]
+    given_name = models.CharField(max_length=100)
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    popular = models.BooleanField(default=False)
+    features = models.ManyToManyField(Feature, blank=True)
+
+
     router = models.ForeignKey(MikroTikRouter, on_delete=models.CASCADE, related_name='profiles')
     name = models.CharField(max_length=100)
     rate_limit_upload = models.CharField(max_length=20, blank=True, help_text="e.g., 1M, 512k")

@@ -10,7 +10,7 @@ class MikroTikRouterAdmin(admin.ModelAdmin):
 
 @admin.register(HotspotProfile)
 class HotspotProfileAdmin(admin.ModelAdmin):
-	list_display = ['name', 'router', 'rate_limit', 'session_timeout', 'is_synced', 'created_at']
+	list_display = ['name',  'given_name', 'router', 'rate_limit', 'session_timeout', 'is_synced', 'created_at']
 	list_filter = ['router', 'is_synced', 'created_at']
 	search_fields = ['name']
 	readonly_fields = ['created_at', 'updated_at']

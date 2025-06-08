@@ -101,7 +101,9 @@ CORS_ALLOWED_ORIGINS = [
     'http://localhost:3000',
     'http://127.0.0.1:3000',
     'https://wifi-billing-client.vercel.app',
-    'https://c115-197-248-90-111.ngrok-free.app'
+    'https://c115-197-248-90-111.ngrok-free.app',
+    'https://naph.softspin.co.ke',
+    'https://313a-197-248-90-111.ngrok-free.app',
 ]
 
 CORS_ALLOWED_HEADERS = list(default_headers) + [

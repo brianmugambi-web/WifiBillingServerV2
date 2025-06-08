@@ -36,7 +36,7 @@ class HotspotProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = HotspotProfile
         fields = [
-            'id', 'router', 'router_name', 'name', 'rate_limit_upload', 'rate_limit_download',
+            'id', 'router', 'router_name', 'name', 'given_name', 'price', 'popular', 'rate_limit_upload', 'rate_limit_download',
             'rate_limit', 'session_timeout', 'idle_timeout', 'keepalive_timeout',
             'shared_users', 'mac_cookie_timeout', 'address_list', 'transparent_proxy',
             'open_status_page', 'is_synced', 'users_count', 'created_at', 'updated_at'

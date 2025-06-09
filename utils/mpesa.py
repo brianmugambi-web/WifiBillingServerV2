@@ -13,7 +13,7 @@ def get_access_token():
     """Get access token from safaricom"""
     # Update the token_cache
     # Let's just have this for now
-    token = "dh8rSUEGmLeuoqZAovVJUHFy7BAt"
+    token = "gHz1lymAAI226y8fkWwG6jWuCZ0G"
     return token
 
 def check_payment_status(checkout_request_id):

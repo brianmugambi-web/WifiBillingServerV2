@@ -188,6 +188,8 @@ class HotspotUser(models.Model):
     """Model for hotspot users"""
     router = models.ForeignKey(MikroTikRouter, on_delete=models.CASCADE, related_name='users')
     profile = models.ForeignKey(HotspotProfile, on_delete=models.CASCADE, related_name='users')
+    ip_address = models.GenericIPAddressField()
+    mac_address = models.CharField(max_length=20)
     username = models.CharField(max_length=100)
     password = models.CharField(max_length=100)
     email = models.EmailField(blank=True)
@@ -210,6 +212,54 @@ class HotspotUser(models.Model):
         """Validate model fields"""
         if self.profile.router != self.router:
             raise ValidationError("Profile must belong to the same router as user")
+
+
+    def login_to_mikrotik(self, server_name="hosprof1"):
+        """Login this user to MikroTik hotspot using MAC and IP address"""
+        connection = self.router.get_connection()
+        if not connection:
+            return False, "Could not connect to router"
+
+        try:
+            # Check if user exists in hotspot users, if not sync first
+            if not self.is_synced:
+                sync_result, sync_message = self.sync_to_mikrotik()
+                if not sync_result:
+                    return False, f"User not synced: {sync_message}"
+
+            # Parameters for creating active hotspot session
+            params = {
+                "user": self.username,
+                "address": self.ip_address,
+                "mac-address": self.mac_address,
+                "server": server_name
+            }
+
+            api = connection.get_api()
+            hotspot_active = api.get_resource('/ip/hotspot/active')
+
+            # Check if user is already logged in
+            existing_session = hotspot_active.get(user=self.username)
+            if existing_session:
+            # User already has an active session
+                connection.disconnect()
+                return True, "User already logged in"
+
+            # Create new active session
+            print("Here1")
+            hotspot_active.add(**params)
+            print("Here2")
+            existing_session = hotspot_active.get(user=self.username)
+            print("Here", existing_session)
+            connection.disconnect()
+            return True, "User logged in successfully"
+
+        except Exception as e:
+            print('Here3')
+            print(e)
+            if connection:
+                connection.disconnect()
+            return False, f"Login failed: {str(e)}"
 
     def sync_to_mikrotik(self):
         """Sync this user to MikroTik router"""

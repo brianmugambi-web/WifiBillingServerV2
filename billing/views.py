@@ -5,9 +5,12 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from .models import Plan, Session, Payment
 from .serializers import PlanSerializer, GetSessionSerializer,CreateSessionSerializer, PaymentSerializer
 from utils.mpesa import make_payment, check_payment_status
+from utils.credentials import generate_credentials
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
-from mikrotik.models import HotspotProfile
+from mikrotik.models import HotspotProfile, HotspotUser
+import random
+import string
 
 class PlanViewSet(viewsets.ModelViewSet):
     #queryset = Plan.objects.all()
@@ -42,7 +45,21 @@ class PaymentViewSet(viewsets.ModelViewSet):
                 payment.status = "completed"
                 # Create a a session
                 # Get plan
-                plan = get_object_or_404(Plan, pk=plan_id)
+                # I need to generate password and username
+                hotspot_profile = get_object_or_404(HotspotProfile, pk=plan_id)
+                # Create a hotspot user
+                username, password = generate_credentials(mac_address)
+
+                hotspot_user = HotspotUser(
+                    router=hotspot_profile.router,
+                    profile=hotspot_profile,
+                    username=username,
+                    password=password
+                )
+                hotspot_user.save()
+
+                is_synced, message = hotspot_user.sync_to_mikrotik()
+                # Sync hotspot user
 
                 # Get hotspot profile related to plan
                 # I don't even think we need plan any more we might just need to add the extra fields we need to the HotspotProfiles

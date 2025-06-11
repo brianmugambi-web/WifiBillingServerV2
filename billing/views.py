@@ -144,7 +144,7 @@ class SessionViewSet(viewsets.ModelViewSet):
         #return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 @csrf_exempt
-@api_view(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+@api_view(['POST'])
 @permission_classes([AllowAny])
 def callback(request):
     print("Here, Please work", request)

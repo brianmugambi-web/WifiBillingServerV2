@@ -97,18 +97,16 @@ MIDDLEWARE = [
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-CORS_ALLOWED_ORIGINS = [
+CORS_ALLOW_ALL_ORIGINS = True
+"""CORS_ALLOWED_ORIGINS = [
     'http://localhost:3000',
     'http://127.0.0.1:3000',
     'https://naph.softspin.co.ke',
     'https://wifi-billing-client.vercel.app',
     'https://c115-197-248-90-111.ngrok-free.app',
     'https://313a-197-248-90-111.ngrok-free.app',
-]
-
-CORS_ALLOWED_HEADERS = list(default_headers) + [
-        'ngrok-skip-browser-warning',
-        ]
+    'https://afd2-102-0-15-112.ngrok-free.app',
+]"""
 
 ROOT_URLCONF = 'wifi_billing.urls'
 

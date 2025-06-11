@@ -13,7 +13,7 @@ def get_access_token():
     """Get access token from safaricom"""
     # Update the token_cache
     # Let's just have this for now
-    token = "gHz1lymAAI226y8fkWwG6jWuCZ0G"
+    token = "HLPSB1bZSOBAy99mxPGWGT2N7FfT"
     return token
 
 def check_payment_status(checkout_request_id):
@@ -21,6 +21,7 @@ def check_payment_status(checkout_request_id):
     # For now let's return success
     #access_token = get_access_token()
 
+    # We need to check 
     return {"status": "pending", "message": "Very nice"}
 
 

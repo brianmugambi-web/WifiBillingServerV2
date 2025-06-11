@@ -188,8 +188,8 @@ class HotspotUser(models.Model):
     """Model for hotspot users"""
     router = models.ForeignKey(MikroTikRouter, on_delete=models.CASCADE, related_name='users')
     profile = models.ForeignKey(HotspotProfile, on_delete=models.CASCADE, related_name='users')
-    ip_address = models.GenericIPAddressField()
-    mac_address = models.CharField(max_length=20)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    mac_address = models.CharField(max_length=20, null=True, blank=True)
     username = models.CharField(max_length=100)
     password = models.CharField(max_length=100)
     email = models.EmailField(blank=True)

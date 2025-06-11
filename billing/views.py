@@ -38,27 +38,37 @@ class PaymentViewSet(viewsets.ModelViewSet):
         plan_id = request.GET.get("plan")
         ip_address = request.GET.get("id")
         mac_address = request.GET.get("mac")
+        username = ""
+        password = ""
 
-        if payment.status == 'pending':
+        if payment.status == 'completed':
+            hotspot_profile = get_object_or_404(HotspotProfile, pk=plan_id)
+            print("Here3")
+            # Create a hotspot user
+            username, password = generate_credentials(mac_address)
+            print("Are we even reaching here")
+
+            hotspot_user = HotspotUser(
+                router=hotspot_profile.router,
+                profile=hotspot_profile,
+                username=username,
+                password=password
+            )
+            hotspot_user.save()
+            print("This is my hotspot user", hotspot_user)
+
+            #is_synced, message = hotspot_user.sync_to_mikrotik()
+            hotspot_user.sync_to_mikrotik()
+            
+        elif payment.status == 'pending':
             result = check_payment_status(payment.checkout_request_id)
+            print(result)
             if result["status"] == "success":
+                print("Here1")
                 payment.status = "completed"
                 # Create a a session
                 # Get plan
                 # I need to generate password and username
-                hotspot_profile = get_object_or_404(HotspotProfile, pk=plan_id)
-                # Create a hotspot user
-                username, password = generate_credentials(mac_address)
-
-                hotspot_user = HotspotUser(
-                    router=hotspot_profile.router,
-                    profile=hotspot_profile,
-                    username=username,
-                    password=password
-                )
-                hotspot_user.save()
-
-                is_synced, message = hotspot_user.sync_to_mikrotik()
                 # Sync hotspot user
 
                 # Get hotspot profile related to plan
@@ -77,6 +87,8 @@ class PaymentViewSet(viewsets.ModelViewSet):
             "payment_id": payment.payment_id,
             "status": payment.status,
             "message": payment.description,
+            "username": username,
+            "password": password,
             })
                 
     def create(self, request, *args, **kwargs):
@@ -84,11 +96,12 @@ class PaymentViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         data = request.data
 
-        plan = get_object_or_404(Plan, pk=data["plan"])
+        hotspot_profile = get_object_or_404(HotspotProfile, pk=data["plan"])
+        #plan = get_object_or_404(Plan, pk=data["plan"])
         #data = serializer.validated_data
 
         #payment_success = make_payment(data["phone"], data["plan"].price)
-        success, payment = make_payment(data["phone"], plan.price)
+        success, payment = make_payment(data["phone"], hotspot_profile.price)
         if not success:
             return Response({'error': 'Payment failed'}, status=status.HTTP_402_PAYMENT_REQUIRED)
 
